@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+dist/
+export_all_defaults.json
+PROJECT_MEM.md

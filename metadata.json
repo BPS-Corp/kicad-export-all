@@ -1,0 +1,41 @@
+{
+  "$schema": "https://go.kicad.org/pcm/schemas/v1",
+  "name": "Export All",
+  "description": "One click: schematic + board PDFs, iBOM, STEP, 3D renders and KiKit JLCPCB files, with the issue date updated.",
+  "description_full": "Export All adds a toolbar button to the PCB editor. One Generate click makes every documentation and manufacturing file for the board:\n\n- Schematic PDF (kicad-cli)\n- Boardview PDF (Board2Pdf plugin, using your Board2Pdf settings)\n- Interactive HTML BOM (InteractiveHtmlBom plugin, using your iBOM settings)\n- STEP 3D model (kicad-cli)\n- 3D renders of the top and bottom side (kicad-cli)\n- JLCPCB gerbers, BOM and placement files (KiKit)\n\nIt also writes today's date into the schematic and PCB title blocks. Every output path is editable, with {name}, {rev} and {date} tokens, so you can use any folder layout. Settings are saved per project.\n\nBoard2Pdf, InteractiveHtmlBom and KiKit are optional: install them from the Plugin and Content Manager to enable those exports.",
+  "identifier": "com.github.BPS-Corp.export-all",
+  "type": "plugin",
+  "author": {
+    "name": "BP_Schutte and Claude",
+    "contact": {
+      "email": "bpschutte@gmail.com",
+      "github": "https://github.com/BPS-Corp"
+    }
+  },
+  "maintainer": {
+    "name": "BPS-Corp",
+    "contact": {
+      "email": "bpschutte@gmail.com",
+      "github": "https://github.com/BPS-Corp"
+    }
+  },
+  "license": "GPL-3.0",
+  "resources": {
+    "homepage": "https://github.com/BPS-Corp/kicad-export-all"
+  },
+  "tags": [
+    "export",
+    "fabrication",
+    "pdf",
+    "bom",
+    "step",
+    "jlcpcb"
+  ],
+  "versions": [
+    {
+      "version": "0.1.0",
+      "status": "stable",
+      "kicad_version": "10.0"
+    }
+  ]
+}
