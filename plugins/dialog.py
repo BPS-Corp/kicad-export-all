@@ -22,21 +22,32 @@ class ExportAllDialog(wx.Dialog):
         root = wx.BoxSizer(wx.VERTICAL)
 
         # --- header
-        head = wx.FlexGridSizer(0, 4, 6, 10)
-        head.Add(wx.StaticText(self, label="Board:"), 0, wx.ALIGN_CENTER_VERTICAL)
-        head.Add(wx.StaticText(self, label=self.info["name"]), 0, wx.ALIGN_CENTER_VERTICAL)
-        head.Add(wx.StaticText(self, label="REV:"), 0, wx.ALIGN_CENTER_VERTICAL)
-        head.Add(wx.StaticText(self, label=self.info["rev"]), 0, wx.ALIGN_CENTER_VERTICAL)
+        head = wx.FlexGridSizer(0, 2, 6, 10)
+        for label, value in (("Board:", self.info["name"]), ("REV:", self.info["rev"])):
+            head.Add(wx.StaticText(self, label=label), 0, wx.ALIGN_CENTER_VERTICAL)
+            head.Add(wx.StaticText(self, label=value), 0, wx.ALIGN_CENTER_VERTICAL)
         head.Add(wx.StaticText(self, label="Issue date:"), 0, wx.ALIGN_CENTER_VERTICAL)
         self.date = wx.TextCtrl(self, value=datetime.date.today().isoformat(), size=(110, -1))
         head.Add(self.date)
+
+        opts = wx.BoxSizer(wx.VERTICAL)
         self.upd_date = wx.CheckBox(self, label="Update issue date in schematic + PCB title blocks")
         self.upd_date.SetValue(self.settings["update_date"])
-        head.Add(self.upd_date, 0, wx.ALIGN_CENTER_VERTICAL)
+        opts.Add(self.upd_date, 0, wx.BOTTOM, 6)
         self.save_first = wx.CheckBox(self, label="Save the board before exporting")
         self.save_first.SetValue(self.settings["save_board_first"])
-        head.Add(self.save_first, 0, wx.ALIGN_CENTER_VERTICAL)
-        root.Add(head, 0, wx.ALL, 10)
+        opts.Add(self.save_first)
+
+        top = wx.BoxSizer(wx.HORIZONTAL)
+        top.Add(head, 0, wx.ALIGN_CENTER_VERTICAL)
+        top.Add(opts, 0, wx.ALIGN_CENTER_VERTICAL | wx.LEFT, 30)
+        top.AddStretchSpacer()
+        logo = self._logo_file()
+        if logo:
+            bmp = wx.StaticBitmap(self, bitmap=wx.Bitmap(logo, wx.BITMAP_TYPE_PNG))
+            bmp.SetToolTip("BPS-Corp")
+            top.Add(bmp, 0, wx.ALIGN_CENTER_VERTICAL | wx.LEFT, 20)
+        root.Add(top, 0, wx.EXPAND | wx.ALL, 10)
 
         nb = wx.Notebook(self)
         nb.AddPage(self._exports_page(nb), "Exports")
@@ -73,10 +84,33 @@ class ExportAllDialog(wx.Dialog):
         self.Bind(wx.EVT_CLOSE, self._on_close)
 
         self.SetSizer(root)
+        # never narrower than the content (bigger fonts / DPI would cut it off)
+        need = root.GetMinSize()
+        cur = self.GetClientSize()
+        self.SetClientSize(max(cur.width, need.width), max(cur.height, need.height))
+        self.SetMinClientSize(need)
         self.CentreOnParent()
         self._log("Settings: %s" % (os.path.join(self.info["dir"], ex.PROJECT_SETTINGS_NAME)
                                      if os.path.isfile(os.path.join(self.info["dir"], ex.PROJECT_SETTINGS_NAME))
                                      else "defaults"))
+
+    def _is_dark(self):
+        """True when the window background is dark (KiCad / system dark mode)."""
+        try:
+            app = wx.SystemSettings.GetAppearance()
+            if hasattr(app, "IsUsingDarkBackground") and app.IsUsingDarkBackground():
+                return True
+        except Exception:
+            pass
+        for c in (self.GetBackgroundColour(), wx.SystemSettings.GetColour(wx.SYS_COLOUR_WINDOW)):
+            if c.IsOk() and (0.299 * c.Red() + 0.587 * c.Green() + 0.114 * c.Blue()) < 128:
+                return True
+        return False
+
+    def _logo_file(self):
+        here = os.path.dirname(os.path.abspath(__file__))
+        f = os.path.join(here, "logo_white.png" if self._is_dark() else "logo_black.png")
+        return f if os.path.isfile(f) else None
 
     # ------------------------------------------------------------ pages
     def _exports_page(self, nb):
