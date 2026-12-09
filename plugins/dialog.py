@@ -154,7 +154,8 @@ class ExportAllDialog(wx.Dialog):
             return ctrl
         self.r_w = add("Render width (px)", wx.SpinCtrl(p, min=100, max=10000, initial=int(st["render_width"])))
         self.r_h = add("Render height (px)", wx.SpinCtrl(p, min=100, max=10000, initial=int(st["render_height"])))
-        self.r_zoom = add("Render zoom", wx.TextCtrl(p, value=str(st["render_zoom"])))
+        self.r_zoom = add("Render zoom (auto = fit the board, or a number)",
+                          wx.TextCtrl(p, value=str(st["render_zoom"])))
         self.r_q = add("Render quality (basic = fast, high = ray-traced)", wx.Choice(p, choices=["basic", "high", "user", "job_settings"]))
         self.r_q.SetStringSelection(st["render_quality"])
         self.ibom_fields = add("iBOM fields override (empty = use iBOM settings)", wx.TextCtrl(p, value=st["ibom_fields"]))
@@ -206,7 +207,7 @@ class ExportAllDialog(wx.Dialog):
         try:
             s["render_zoom"] = float(self.r_zoom.GetValue())
         except ValueError:
-            s["render_zoom"] = 1.0
+            s["render_zoom"] = "auto"
         s["render_quality"] = self.r_q.GetStringSelection() or "basic"
         s["ibom_fields"] = self.ibom_fields.GetValue().strip()
         s["kikit_args"] = self.kikit_args.GetValue().strip()

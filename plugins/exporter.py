@@ -36,7 +36,7 @@ DEFAULT_SETTINGS = {
     "paths": {o[0]: o[2] for o in OUTPUTS},
     "render_width": 1450,
     "render_height": 643,
-    "render_zoom": 1.75,
+    "render_zoom": "auto",       # "auto" = fit each board to the image, or a number
     "render_quality": "basic",   # basic = no ray-tracing effects (about 5x faster)
     "ibom_fields": "",    # empty = use the fields from the iBOM settings (config.ini)
     "kikit_args": "--no-drc --assembly",
@@ -332,7 +332,7 @@ def _export_one(oid, s, info, out, cli, py, log):
         side = "top" if oid == "render_top" else "bottom"
         return _run([cli, "pcb", "render", "--side", side, "--quality", str(s["render_quality"]),
                      "--background", "opaque", "-w", str(s["render_width"]), "-h", str(s["render_height"]),
-                     "--zoom", str(s["render_zoom"]), "-o", out, pcb], log, d)
+                     "--zoom", render_zoom(s, pcb, log), "-o", out, pcb], log, d)
 
     if oid == "ibom":
         script = find_ibom(s)
@@ -368,6 +368,61 @@ def _export_one(oid, s, info, out, cli, py, log):
         return _run(cmd + [pcb, out], log, d)
 
     return "unknown export"
+
+
+RENDER_FILL = 0.85   # auto zoom: the board fills 85 % of the image width or height
+RENDER_FIT_1 = 0.965  # kicad-cli at zoom 1: the board's longest side = 96.5 % of the image's shortest side
+
+
+def board_size(pcb_path):
+    """(width, height) in mm of the Edge.Cuts outline, or None."""
+    t = _read(pcb_path)
+    xs, ys = [], []
+    for m in re.finditer(r"\((gr_line|gr_rect|gr_arc|gr_circle|gr_poly|gr_curve)\b", t):
+        blk = t[m.start():_block_end(t, m.start())]
+        if '"Edge.Cuts"' not in blk:
+            continue
+        if m.group(1) == "gr_circle":
+            c = re.search(r"\(center ([-\d.]+) ([-\d.]+)", blk)
+            e = re.search(r"\(end ([-\d.]+) ([-\d.]+)", blk)
+            if not (c and e):
+                continue
+            cx, cy = float(c.group(1)), float(c.group(2))
+            r = ((float(e.group(1)) - cx) ** 2 + (float(e.group(2)) - cy) ** 2) ** 0.5
+            pts = [(cx - r, cy - r), (cx + r, cy + r)]
+        else:
+            pts = [(float(a), float(b)) for a, b in
+                   re.findall(r"\((?:start|end|mid|xy) ([-\d.]+) ([-\d.]+)", blk)]
+        for x, y in pts:
+            xs.append(x)
+            ys.append(y)
+    if not xs:
+        return None
+    w, h = max(xs) - min(xs), max(ys) - min(ys)
+    return (w, h) if w > 0 and h > 0 else None
+
+
+def render_zoom(s, pcb_path, log=None):
+    """Zoom for kicad-cli pcb render: a number from Settings, or worked out from the board shape."""
+    z = str(s.get("render_zoom", "auto")).strip().lower()
+    if z != "auto":
+        try:
+            return str(float(z))
+        except ValueError:
+            pass
+    W, H = float(s["render_width"]), float(s["render_height"])
+    size = board_size(pcb_path)
+    if not size:
+        if log:
+            log("    auto zoom: no board outline found, using zoom 1")
+        return "1"
+    bw, bh = size
+    px_per_mm_at_1 = RENDER_FIT_1 * min(W, H) / max(bw, bh)
+    want = RENDER_FILL * min(W / bw, H / bh)
+    zoom = round(max(0.1, want / px_per_mm_at_1), 2)
+    if log:
+        log("    auto zoom: board %.1f x %.1f mm -> zoom %s" % (bw, bh, zoom))
+    return str(zoom)
 
 
 def ibom_config_file(script, project_dir):

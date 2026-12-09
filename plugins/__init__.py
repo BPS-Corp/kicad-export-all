@@ -4,7 +4,7 @@ import os
 import pcbnew
 import wx
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 
 class ExportAllPlugin(pcbnew.ActionPlugin):

@@ -63,7 +63,7 @@ Default paths:
 | Production files | `Production_Files/{name}_Production_Files_REV_{rev}` (folder) |
 
 ### Options tab
-- **3D renders:** size, zoom and quality. `basic` is fast (about 5x faster than `high`, which is fully ray-traced).
+- **3D renders:** size, zoom and quality. Zoom `auto` (default) fits each board to the image from its Edge.Cuts outline; type a number to set it by hand. `basic` is fast (about 5x faster than `high`, which is fully ray-traced).
 - **iBOM fields override:** leave empty to use the fields from your iBOM settings.
 - **KiKit options:** default `--no-drc --assembly`.
 
